@@ -1,5 +1,6 @@
 #include "CampusCompass.h"
 
+#include <algorithm>
 #include <string>
 #include <iostream>
 #include <fstream>
@@ -54,6 +55,10 @@ bool CampusCompass::ParseCSV(const string &edges_filepath, const string &classes
 }
 
 bool CampusCompass::insert(Student& student, int RHID, std::vector<Class*>& m_classes) {
+    //student cant have more than 6 classes
+    if (m_classes.size() > 6) {
+        return false;
+    }
     //check if student already exists
     for (auto& s : students) {
         if (student == *s) {
@@ -179,7 +184,33 @@ bool CampusCompass::replaceClass(int target_ID, std::string target_old_code, std
     return false;
 }
 
-
+int CampusCompass::removeClass(std::string target_code) {
+    //first find the class
+    int result = 0;
+    for (auto it = classes.begin(); it != classes.end(); ++it) {
+        if ((*it)->getCode() == target_code) {
+            //class found, first remove it from each student's schedule
+            std::vector<int> ids;
+            for (auto s : students) {
+                ids.push_back(s->getID());
+            }
+            for (auto id : ids) {
+                bool removal_success = dropClass(id, target_code);
+                if (removal_success) {
+                    result += 1;
+                }
+            }
+            //the remove the class
+            Class* temp_class = *it;
+            classes.erase(it);
+            delete temp_class;
+            return result;
+        }
+    }
+    //class not found
+    return 0;
+    //supposed to print unsuccessful if class not found or no students are enrolled, so returning 0 as the result is valid
+}
 
 bool CampusCompass::toggleEdgesClosure(std::vector<std::pair<int, int>>& edges) {
     for (auto it = edges.begin(); it != edges.end(); ++it) {
@@ -207,12 +238,345 @@ bool CampusCompass::isConnected(std::pair<int, int> edge) {
     return success;
 }
 
-bool CampusCompass::ParseCommand(const string &command) {
+bool CampusCompass::printShortestEdges(int target_id) {
+    //find student
+    for (auto s : students) {
+        if (s->getID() == target_id) {
+            //student found
+            int resID = s->getResidenceHallID();
+            auto dijkstra_result = graph.dijkstra(resID);
+            const auto& distance = dijkstra_result.first;
+            //const auto& previous = dijkstra_result.second;
+
+            //get student's classes and sort alphabetically
+            std::vector<Class> student_classes;
+            for (auto c : s->getClasses()) {
+                student_classes.push_back(*c);
+            }
+            std::sort(student_classes.begin(), student_classes.end());
+
+            std::cout << "Time For Shortest Edges: " << s->getName() << std::endl;
+            for (auto c : student_classes) {
+                if (distance.find(c.getLocID()) == distance.end()) {
+                    std::cout << c.getCode() << ": -1" << std::endl;
+                } else {
+                    std::cout << c.getCode() << ": " << distance.at(c.getLocID()) << std::endl;
+                }
+            }
+            return true;
+
+        }
+    }
+    //student not found
+    return false;
+}
+
+bool CampusCompass::printStudentZone(Student& student) {
+
+    
+}
+
+bool CampusCompass::ParseCommand(std::string& commandline) {
     // do whatever regex you need to parse validity
     // hint: return a boolean for validation when testing. For example:
-    bool is_valid = true; // replace with your actual validity checking
+    const std::vector<std::string> validCommands = {"insert", "remove", "dropClass", "replaceClass", "removeClass", "toggleEdgesClosure", "checkEdgeStatus", "isConnected", "printShortestEdges", "printStudentZone"};
+    std::vector<std::string> args = splitString(commandline, ' ');
 
-    return is_valid;
+    if (args.empty()) { //no arguments
+        return false;
+    }
+
+    std::string task = args[0];
+    size_t command = 0;
+    bool valid_command = false;
+    for (command = 0; command < validCommands.size(); command++) {
+        if (task == validCommands[command]) {
+            valid_command = true;
+            break;
+        }
+    }
+    if (!valid_command) {
+        std::cout << "unsuccessful" << std::endl;
+        return false;
+    }
+    switch (command) {
+        case 0: {
+            // insert NAME ID RES_ID N CLASSCODE_1 ... CLASSCODE_N
+            if (args.size() < 6) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            std::string name = args[1];
+            int ID, RES_ID;
+            try {
+                ID = std::stoi(args[2]);
+                RES_ID = std::stoi(args[3]);
+                //N = std::stoi(args[4]);
+            } catch (const std::exception& e) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            //verify ID
+            std::string verify_ID = std::to_string(ID);
+            if (verify_ID.length() != 8) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            std::string valid_nums = "0123456789";
+            for (auto c : verify_ID) {
+                if (valid_nums.find(c) == std::string::npos) {
+                    std::cout << "unsuccessful" << std::endl;
+                    return false;
+                }
+            }
+            //verify name
+            std::string valid_name_characters = "ABCDEFGHIJKMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ";
+            for (auto c : name) {
+                if (valid_name_characters.find(c) == std::string::npos) {
+                    std::cout << "unsuccessful" << std::endl;
+                    return false;
+                }
+            }
+
+            std::vector<Class*> new_classes;
+            for (size_t i = 5; i < args.size(); i++) {
+                bool found = false;
+                for (auto c : classes) {
+                    if (c->getCode() == args[i]) {
+                        found = true;
+                        new_classes.push_back(c);
+                        break;
+                    }
+                }
+                if (!found) {
+                    std::cout << "unsuccessful" << std::endl;
+                    return false;
+                }
+            }
+            Student student(name, ID, RES_ID);
+            bool success =  insert(student, RES_ID, new_classes);
+            if (success) {
+                std::cout << "successful" << std::endl;
+            } else {
+                std::cout << "unsuccessful" << std::endl;
+            }
+            return success;
+            break;
+        } case 1: {
+            // remove ID
+            if (args.size() < 2) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            int id;
+            try {
+                id = std::stoi(args[1]);
+            } catch (const std::exception& e) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            bool success = remove(id);
+            if (success) {
+                std::cout << "successful" << std::endl;
+            } else {
+                std::cout << "unsuccessful" << std::endl;
+            }
+            return success;
+            break;
+        } case 2: {
+            // dropClass ID CLASSCODE
+            if (args.size() < 3) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            int id;
+            try {
+                id = std::stoi(args[1]);
+            } catch (const std::exception& e) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            std::string class_code = args[2];
+            bool success = dropClass(id, class_code);
+            if (success) {
+                std::cout << "successful" << std::endl;
+            } else {
+                std::cout << "unsuccessful" << std::endl;
+            }
+            return success;
+            break;
+        } case 3: {
+            // replaceClass ID OLD_CLASSCODE NEW_CLASSCODE
+            if (args.size() < 4) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            int id;
+            try {
+                id = std::stoi(args[1]);
+            } catch (const std::exception& e) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            std::string old_class_code = args[2];
+            std::string new_class_code = args[3];
+            bool success = replaceClass(id, old_class_code, new_class_code);
+            if (success) {
+                std::cout << "successful" << std::endl;
+            } else {
+                std::cout << "unsuccessful" << std::endl;
+            }
+            return success;
+            break;
+        } case 4: {
+            // removeClass CLASSCODE
+            if (args.size() < 2) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            std::string class_code = args[1];
+            int success = removeClass(class_code);
+            if (success < 1) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            } else {
+                std::cout << success << std::endl;
+                return true;
+            }
+            break;
+        } case 5: {
+            // toggleEdgesClosure N LOC_1A LOC_1B ... LOC_NA LOC_NB
+            if (args.size() < 4) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            std::vector<std::pair<int, int>> edges;
+            for (size_t i = 2; i < args.size(); i+=2) { //increment by 2 since edges are in pairs
+                int id1, id2;
+                try {
+                    id1 = std::stoi(args[i]);
+                    id2 = std::stoi(args[i+1]);
+                } catch (const std::exception& e) {
+                    std::cout << "unsuccessful" << std::endl;
+                    return false;
+                }
+                edges.push_back({id1, id2});
+            }
+            bool success = toggleEdgesClosure(edges);
+            if (success) {
+                std::cout << "successful" << std::endl;
+            } else {
+                std::cout << "unsuccessful" << std::endl;
+            }
+            return success;
+            break;
+        } case 6: {
+            // checkEdgeStatus LOC_1 LOC_2
+            if (args.size() < 3) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            int loc1, loc2;
+            try {
+                loc1 = std::stoi(args[1]);
+                loc2 = std::stoi(args[2]);
+            } catch (const std::exception& e) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            bool success = checkEdgeStatus({loc1, loc2});
+            return success;
+            break;
+        } case 7: {
+            // isConnected LOC_1 LOC_2
+            if (args.size() < 3) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            int loc1, loc2;
+            try {
+                loc1 = std::stoi(args[1]);
+                loc2 = std::stoi(args[2]);
+            } catch (const std::exception& e) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            bool success = isConnected({loc1, loc2});
+            if (success) {
+                std::cout << "successful" << std::endl;
+            } else {
+                std::cout << "unsuccessful" << std::endl;
+            }
+            return success;
+            break;
+        } case 8: {
+            // printShortestEdges ID
+            if (args.size() < 2) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            int id;
+            try {
+                id = std::stoi(args[1]);
+            } catch (const std::exception& e) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            bool success = printShortestEdges(id);
+            if (!success) {
+                std::cout << "unsuccessful" << std::endl;
+            }
+            return success;
+            break;
+        } case 9: {
+            // printStudentZone ID
+            if (args.size() < 2) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            // int id;
+            // try {
+            //     id = std::stoi(args[1]);
+            // } catch (const std::exception& e) {
+            //     std::cout << "unsuccessful" << std::endl;
+            //     return false;
+            // }
+
+            break;
+        } default: {
+            //not a valid command
+            std::cout << "unsuccessful" << std::endl;
+            return false;
+            break;
+        }
+    }
+    return false;
+}
+
+std::vector<std::string> CampusCompass::splitString(std::string& str, char delimiter) {
+    std::vector<std::string> result;
+    std::string current = "";
+    bool inside_quotes = false;
+    //parsing to be aware of quotes
+    for (size_t i = 0; i < str.length(); ++i) {
+        char c = str[i];
+        if (c == '"') {
+            inside_quotes = !inside_quotes;
+        }
+        else if (c == delimiter && !inside_quotes) {
+            if (!current.empty()) {
+                result.push_back(current);
+                current = "";
+            }
+        }
+        else {
+            current += c;
+        }
+    }
+    if (!current.empty()) {
+        result.push_back(current);
+    }
+    return result;
 }
 
 int CampusCompass::getNumStudents() {

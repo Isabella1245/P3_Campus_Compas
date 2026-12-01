@@ -32,6 +32,9 @@ public:
     bool operator==(const Class& other) {
         return this->code == other.code && this->locID == other.locID;
     }
+    bool operator<(const Class& other) {
+        return this->code < other.code;
+    }
 };
 
 

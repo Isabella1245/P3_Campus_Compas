@@ -5,6 +5,7 @@
 #pragma once
 #include <vector>
 #include <string>
+#include <unordered_map>
 
 
 class Graph {
@@ -45,9 +46,10 @@ public:
     bool getClosureStatus(int ID1, int ID2);
 
     bool connected(int ID1, int ID2);
+    std::vector<int> getAdjacent(int from_id);
 
     //helper functions
-
+    std::pair<std::unordered_map<int, int>, std::unordered_map<int, int>> dijkstra(int from_id);
 
 };
 

@@ -24,17 +24,17 @@ public:
     ~CampusCompass();
     bool ParseCSV(const string &edges_filepath, const string &classes_filepath);
     //TODO
-    bool ParseCommand(const string &command);
+    bool ParseCommand(string &command);
 
     bool insert(Student& student, int RHID, std::vector<Class*>& classes);
     bool remove(int target_ID);
     bool dropClass(int target_ID, std::string target_code);
     bool replaceClass(int target_ID, std::string target_old_code, std::string target_new_code);
-    bool removeClass(Class& cl);
+    int removeClass(std::string target_code);
     bool toggleEdgesClosure(std::vector<std::pair<int, int>>& edges);
     bool checkEdgeStatus(std::pair<int, int> edge);
     bool isConnected(std::pair<int, int> edge);
-    bool printShortestEdges(Student& student);
+    bool printShortestEdges(int target_id);
     bool printStudentZone(Student& student);
     //maybe
     bool verifySchedule(Student& student);
@@ -46,4 +46,5 @@ public:
     int getNumClasses();
     std::vector<Class*>& getClasses();
     int getNumEdges();
+    std::vector<std::string> splitString(std::string& str, char delimiter);
 };
