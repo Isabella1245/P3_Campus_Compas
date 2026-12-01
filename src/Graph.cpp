@@ -25,7 +25,7 @@ bool Graph::addEdge(int m_ID1, int m_ID2, std::string m_name1, std::string m_nam
     for (auto& edge : graph) {
         if (edge == new_edge) { //the == operator should be overloaded
             //skip for now, edge is already in the graph
-            continue;
+            return false;
         }
     }
     graph.push_back(new_edge);
@@ -35,7 +35,7 @@ bool Graph::addEdge(int m_ID1, int m_ID2, std::string m_name1, std::string m_nam
 
 bool Graph::removeEdge(int m_ID1, int m_ID2) {
     for (auto it = graph.begin(); it != graph.end(); ++it) {
-        if ((it->ID1 == m_ID1 && it->ID2 == m_ID2) || (it->ID1 == m_ID2 && it->ID1 == m_ID1)) { //assuming map is undirected
+        if ((it->ID1 == m_ID1 && it->ID2 == m_ID2) || (it->ID1 == m_ID2 && it->ID2 == m_ID1)) { //assuming map is undirected
             graph.erase(it);
             num_edges--;
             return true;
@@ -60,7 +60,7 @@ int Graph::getWeight(int m_ID1, int m_ID2) {
 bool Graph::toggleRoad(int ID1, int ID2) {
     //find the edge
     for (auto it = graph.begin(); it != graph.end(); ++it) {
-        if ((it->ID1 == ID1 && it->ID2 == ID2) || (it->ID1 == ID2 && it->ID1 == ID1)) {
+        if ((it->ID1 == ID1 && it->ID2 == ID2) || (it->ID1 == ID2 && it->ID2 == ID1)) {
             //edge found
             it->closed = !it->closed;
             // std::cout << "successful" << std::endl;
@@ -75,7 +75,7 @@ bool Graph::toggleRoad(int ID1, int ID2) {
 bool Graph::getClosureStatus(int ID1, int ID2) {
     //find the edge
     for (auto it = graph.begin(); it != graph.end(); ++it) {
-        if ((it->ID1 == ID1 && it->ID2 == ID2) || (it->ID1 == ID2 && it->ID1 == ID1)) {
+        if ((it->ID1 == ID1 && it->ID2 == ID2) || (it->ID1 == ID2 && it->ID2 == ID1)) {
             //edge found
             if (it->closed) {
                 std::cout << "closed" << std::endl;
@@ -92,7 +92,7 @@ bool Graph::getClosureStatus(int ID1, int ID2) {
 
 bool Graph::connected(int ID1, int ID2) {
     for (auto it = graph.begin(); it != graph.end(); ++it) {
-        if ((it->ID1 == ID1 && it->ID2 == ID2) || (it->ID1 == ID2 && it->ID1 == ID1)) {
+        if ((it->ID1 == ID1 && it->ID2 == ID2) || (it->ID1 == ID2 && it->ID2 == ID1)) {
             //edge found
             if (it->closed) {
                 return false; //edge is closed = not available
