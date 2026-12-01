@@ -28,8 +28,11 @@ private:
             closed = false;
         }
         //helper function
-        bool operator== (EdgeNode& other) {
+        bool operator==(EdgeNode& other) {
             return ID1 == other.ID1 && ID2 == other.ID2 && name1 == other.name1 && name2 == other.name2;
+        }
+        bool operator<(EdgeNode& other) {
+            return weight < other.weight;
         }
     };
 
@@ -50,7 +53,7 @@ public:
 
     //helper functions
     std::pair<std::unordered_map<int, int>, std::unordered_map<int, int>> dijkstra(int from_id);
-
+    std::vector<EdgeNode>& getGraph();
 };
 
 

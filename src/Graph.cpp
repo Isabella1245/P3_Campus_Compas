@@ -106,29 +106,6 @@ bool Graph::connected(int ID1, int ID2) {
 //returns vector of location ids that trace the shortest path from the from_id to the to_id and the weight
 // result = {{id1, weight1}, {id2, weight2}, ... {idn, weightn}
 std::pair<std::unordered_map<int, int>, std::unordered_map<int, int>> Graph::dijkstra(int from_id) {
-    //ideally i have a structure thats like a vector of arrays that have 3 slots, maybe a map of vectors is the ideal structure here?
-    /*
-     TO,DISTANCE,FROM
-     ex: shortest path from A to all nodes B, C, D, E, F
-     A,A,0
-     B,A,2
-     C,B,3
-     D,F,2
-     E,C,4
-     F,A,1
-     so in a way i guess this is a vector of edge nodes?
-     that could be the ideal return structure i guess.
-     */
-
-    /*
-     1. what i want to do is start with all nodes unvisited
-     2. visit the starting node
-     3. get all adjacent nodes and save them and their weights to a partially visited vector
-     4. find the element in partially visited with the smallest weight. this current node gets moved to visited along with its weight.
-     5. get the neighbors of current node, calculate their weights (current node weight + weight of path to adjacent node). if one of these nodes is already in partially visited and the new calculated weight is smaller, update it
-     6. repeat 4-5 until all nodes are visited
-     */
-    // Stores {distance, node_id} for our priority queue (min-heap)
     std::priority_queue<std::pair<int, int>, std::vector<std::pair<int, int>>, std::greater<std::pair<int, int>>> partially_visited;
     std::unordered_map<int, int> distances;
     std::unordered_map<int, int> previous;
@@ -193,4 +170,8 @@ std::vector<int> Graph::getAdjacent(int from_id) {
         }
     }
     return result;
+}
+
+std::vector<Graph::EdgeNode>& Graph::getGraph() {
+    return graph;
 }

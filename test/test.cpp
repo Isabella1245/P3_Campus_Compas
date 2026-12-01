@@ -1,84 +1,75 @@
-#include "catch/catch_amalgamated.hpp"
-#include <iostream>
-
-// change if you choose to use a different header name
-#include "CampusCompass.h"
-
-using namespace std;
-
-// the syntax for defining a test is below. It is important for the name to be
-// unique, but you can group multiple tests with [tags]. A test can have
-// [multiple][tags] using that syntax.
-TEST_CASE("Example Test Name - Change me!", "[tag]") {
-  // instantiate any class members that you need to test here
-  int one = 1;
-
-  // anything that evaluates to false in a REQUIRE block will result in a
-  // failing test
-  REQUIRE(one == 0); // fix me!
-
-  // all REQUIRE blocks must evaluate to true for the whole test to pass
-  REQUIRE(false); // also fix me!
-}
-
-TEST_CASE("Test 2", "[tag]") {
-  // you can also use "sections" to share setup code between tests, for example:
-  int one = 1;
-
-  SECTION("num is 2") {
-    int num = one + 1;
-    REQUIRE(num == 2);
-  };
-
-  SECTION("num is 3") {
-    int num = one + 2;
-    REQUIRE(num == 3);
-  };
-
-  // each section runs the setup code independently to ensure that they don't
-  // affect each other
-}
-
-// Refer to Canvas for a list of required tests. 
-// We encourage you to write more than required to ensure proper functionality, but only the ones on Canvas will be graded.
-
-// See the following for an example of how to easily test your output.
-// Note that while this works, I recommend also creating plenty of unit tests for particular functions within your code.
-// This pattern should only be used for final, end-to-end testing.
-
-// This uses C++ "raw strings" and assumes your CampusCompass outputs a string with
-//   the same thing you print.
-TEST_CASE("Example CampusCompass Output Test", "[flag]") {
-  // the following is a "raw string" - you can write the exact input (without
-  //   any indentation!) and it should work as expected
-  // this is based on the input and output of the first public test case
-  string input = R"(6
-insert "Student A" 10000001 1 1 COP3502
-insert "Student B" 10000002 1 1 COP3502
-insert "Student C" 10000003 1 2 COP3502 MAC2311
-dropClass 10000001 COP3502
-remove 10000001
-removeClass COP3502
-)";
-
-  string expectedOutput = R"(successful
-successful
-successful
-successful
-unsuccessful
-2
-)";
-
-  string actualOutput;
-
-  // somehow pass your input into your CampusCompass and parse it to call the
-  // correct functions, for example:
-  /*
-  CampusCompass c;
-  c.parseInput(input)
-  // this would be some function that sends the output from your class into a string for use in testing
-  actualOutput = c.getStringRepresentation()
-  */
-
-  REQUIRE(actualOutput == expectedOutput);
-}
+// #include "catch/catch_amalgamated.hpp"
+// #include <iostream>
+// #include <string>
+// #include "Graph.h"
+// #include "Student.h"
+// #include "Class.h"
+// #include "CampusCompass.h"
+//
+// // change if you choose to use a different header name
+// #include "CampusCompass.h"
+//
+// using namespace std;
+//
+// // the syntax for defining a test is below. It is important for the name to be
+// // unique, but you can group multiple tests with [tags]. A test can have
+// // [multiple][tags] using that syntax.
+// TEST_CASE("5 incorrect commands", "[tag]") {
+//     CampusCompass compass("data/edges.csv", "data/classes.csv");
+//     std::string command1 = "insert \"isabe11a\" 12345678 1 1 COT3100"; //name with numbers in it
+//     std::string command2 = "remove 876521"; //invalid number of digits in id
+//     std::string command3 = "insert \"isabella\" 12345678 1 1 cot3100"; //incorrectly formatted class code
+//     std::string command4 = "insert \"isabella\" 12345678 1 0"; //student must be enrolled in at least 1 class
+//     std::string correct_command = "insert \"isabella\" 12345678 1 1 COT3100";
+//     std::string command5 = "insert \"john smith\" 12345678 1 1 COP3502"; //duplicate ids not allowed
+//
+//     REQUIRE(compass.ParseCommand(command1) == false);
+//     REQUIRE(compass.ParseCommand(command2) == false);
+//     REQUIRE(compass.ParseCommand(command3) == false);
+//     REQUIRE(compass.ParseCommand(command4) == false);
+//     REQUIRE(compass.ParseCommand(correct_command) == true);
+//     REQUIRE(compass.ParseCommand(command5) == false);
+// }
+//
+// TEST_CASE("3 edge cases", "[tag]") {
+//    CampusCompass compass("data/edges.csv", "data/classes.csv");
+//     std::string command1 = "remove 12345678"; //remove student that doesn't exist
+//     std::string command2 = "removeClass PHI1680"; //remove class that doesnt exist
+//     std::string correct_command = "insert \"isabella\" 12345678 1 1 COT3100";
+//     std::string command3 = "replaceClass 12345678 COP3502 COP3503"; //replace class that student is not enrolled in
+//
+//     REQUIRE(compass.ParseCommand(command1) == false);
+//     REQUIRE(compass.ParseCommand(command2) == false);
+//     REQUIRE(compass.ParseCommand(correct_command) == true);
+//     REQUIRE(compass.ParseCommand(command3) == false);
+// }
+//
+// TEST_CASE("dropCl, removeCl, and replaceCl commands test", "[tag]") {
+//     CampusCompass compass("data/edges.csv", "data/classes.csv");
+//     std::string insertCommand = "insert \"isabella\" 12345678 1 6 COP3502 COP3503 COT3100 PHY2048 PHY2049 STA3032";
+//     std::string dropClass = "dropClass 12345678 PHY2049";
+//     std::string replaceClass = "replaceClass 12345678 PHY2048 PHY2049";
+//     std::string removeClass = "removeClass PHY2049";
+//
+//     REQUIRE(compass.ParseCommand(insertCommand) == true);
+//     REQUIRE(compass.ParseCommand(dropClass) == true);
+//     REQUIRE(compass.ParseCommand(replaceClass) == true);
+//     REQUIRE(compass.ParseCommand(removeClass) == true);
+// }
+//
+// TEST_CASE("printShortestEdges", "[tag]") {
+//     CampusCompass compass("data/edges.csv", "data/classes.csv");
+//
+//     std::string insertCommand = "insert \"isabella\" 12345678 1 1 COT3100";
+//     std::string successfulShortestEdges = "printShortestEdges 12345678";
+//     std::string cut_off_hume = "toggleEdgesClosure 3 1 2 1 4 1 50";
+//     std::string unsuccessfulShortestEdges = "printShortestEdges 12345678";
+//
+//     REQUIRE(compass.ParseCommand(insertCommand) == true);
+//     REQUIRE(compass.ParseCommand(successfulShortestEdges) == true);
+//     REQUIRE(compass.printShortestEdges(12345678).second.at(0) == 25);
+//     REQUIRE(compass.ParseCommand(cut_off_hume) == true);
+//     REQUIRE(compass.ParseCommand(unsuccessfulShortestEdges) == true);
+//     REQUIRE(compass.printShortestEdges(12345678).second.at(0) == -1);
+//
+// }

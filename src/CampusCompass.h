@@ -34,8 +34,9 @@ public:
     bool toggleEdgesClosure(std::vector<std::pair<int, int>>& edges);
     bool checkEdgeStatus(std::pair<int, int> edge);
     bool isConnected(std::pair<int, int> edge);
-    bool printShortestEdges(int target_id);
-    bool printStudentZone(Student& student);
+    //bool printShortestEdges(int target_id);
+    std::pair<bool, std::vector<int>> printShortestEdges(int target_id);
+    bool printStudentZone(int target_id);
     //maybe
     bool verifySchedule(Student& student);
 
@@ -47,4 +48,5 @@ public:
     std::vector<Class*>& getClasses();
     int getNumEdges();
     std::vector<std::string> splitString(std::string& str, char delimiter);
+    std::vector<int> getPathTo(int to_id, int from_id, std::unordered_map<int, int>& previous, std::unordered_map<int, int>& distances);
 };

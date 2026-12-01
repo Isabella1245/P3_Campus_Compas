@@ -6,6 +6,8 @@
 #include <fstream>
 #include <sstream>
 #include <vector>
+#include <unordered_set>
+#include <functional>
 
 using namespace std;
 
@@ -238,8 +240,11 @@ bool CampusCompass::isConnected(std::pair<int, int> edge) {
     return success;
 }
 
-bool CampusCompass::printShortestEdges(int target_id) {
+std::pair<bool, std::vector<int>> CampusCompass::printShortestEdges(int target_id) {
     //find student
+    bool success = false;
+    std::vector<int> times;
+
     for (auto s : students) {
         if (s->getID() == target_id) {
             //student found
@@ -259,21 +264,121 @@ bool CampusCompass::printShortestEdges(int target_id) {
             for (auto c : student_classes) {
                 if (distance.find(c.getLocID()) == distance.end()) {
                     std::cout << c.getCode() << ": -1" << std::endl;
+                    times.push_back(-1);
                 } else {
                     std::cout << c.getCode() << ": " << distance.at(c.getLocID()) << std::endl;
+                    times.push_back(distance.at(c.getLocID()));
                 }
             }
-            return true;
+            success = true;
+            return {success, times};
 
+        }
+    }
+    //student not found
+    return {success, times};
+}
+
+bool CampusCompass::printStudentZone(int target_id) {
+    //find student
+    for (auto s : students) {
+        if (s->getID() == target_id) {
+            //student found
+            int from_id = s->getResidenceHallID();
+            auto dijkstra_result = graph.dijkstra(from_id);
+            auto& distance = dijkstra_result.first;
+            auto& previous = dijkstra_result.second;
+
+            //get student's classes
+            std::vector<Class> student_classes;
+            for (auto c : s->getClasses()) {
+                student_classes.push_back(*c);
+            }
+
+            //for each class, get shortest path and add its nodes to a set so theres no duplicates
+            std::unordered_set<int> sub_graph_nodes;
+            for (auto c : student_classes) {
+                for (auto id : getPathTo(c.getLocID(), from_id, previous, distance)) {
+                    sub_graph_nodes.insert(id);
+                }
+            }
+
+            //build sub-graph
+            Graph sub_graph;
+            for (auto edge : graph.getGraph()) {
+                //if both nodes in an edge are in the subgraph nodes and that edge is open, then add it to the subgraph
+                if (!edge.closed) {
+                    if ((sub_graph_nodes.find(edge.ID1) != sub_graph_nodes.end()) && (sub_graph_nodes.find(edge.ID2) != sub_graph_nodes.end())) {
+                        sub_graph.addEdge(edge.ID1, edge.ID2, edge.name1, edge.name2, edge.weight);
+                    }
+                }
+            }
+
+            //get mst of sub-graph using kruskals algorithm
+            //sort the edge list
+            std::sort(sub_graph.getGraph().begin(), sub_graph.getGraph().end());
+
+
+            //keep track of roots for cycling
+            std::unordered_map<int, int> parent_nodes;
+            for (int node_id : sub_graph_nodes) {
+                parent_nodes[node_id] = node_id;
+            }
+
+            //decided to use a lambda to recursively track the root of a node
+            std::function<int(int)> find_root = [&](int node_id) {
+                if (parent_nodes.at(node_id) == node_id) {
+                    return node_id;
+                } return find_root(parent_nodes[node_id]);
+            };
+
+            int total_cost = 0;
+            size_t edges_used = 0;
+
+            for (auto edge : sub_graph.getGraph()) {
+                int id1 = edge.ID1;
+                int id2 = edge.ID2;
+                int root1 = find_root(id1);
+                int root2 = find_root(id2);
+                //check if there is a cycle by verifying the root of each node is not the same
+                if (root1 != root2) {
+                    parent_nodes[root2] = root1;
+                    total_cost += edge.weight;
+                    edges_used++;
+                    if (edges_used == sub_graph_nodes.size() - 1) {
+                        break; //mst will always have N-1 edges where N is total number of nodes
+                    }
+                }
+            }
+            std::cout << "Student Zone Cost For " << s->getName() << ": " << total_cost << std::endl;
+            return true;
         }
     }
     //student not found
     return false;
 }
 
-bool CampusCompass::printStudentZone(Student& student) {
+std::vector<int> CampusCompass::getPathTo(int to_id, int from_id, std::unordered_map<int, int>& previous, std::unordered_map<int, int>& distances) {
+    //if to and from are the same node
+    if (to_id == from_id) {
+        return {};
+    }
+    //verify the node is reachable
+    if (distances.find(to_id) == distances.end()) {
+        return {};
+    }
+    std::vector<int> path;
+    //build the path in reverse because the dijkstra algorithm provides records of previous nodes
+    int current_node = to_id; //start from the end
 
-    
+    //iterate through the dijkstra result backwards to build the path
+    while (current_node != from_id && previous.find(current_node) != previous.end()) {
+        path.push_back(current_node);
+        current_node = previous.at(current_node);
+    }
+    path.push_back(from_id); //finally add the starting node and then reverse the list
+    std::reverse(path.begin(), path.end());
+    return path;
 }
 
 bool CampusCompass::ParseCommand(std::string& commandline) {
@@ -522,7 +627,7 @@ bool CampusCompass::ParseCommand(std::string& commandline) {
                 std::cout << "unsuccessful" << std::endl;
                 return false;
             }
-            bool success = printShortestEdges(id);
+            bool success = printShortestEdges(id).first;
             if (!success) {
                 std::cout << "unsuccessful" << std::endl;
             }
@@ -534,14 +639,18 @@ bool CampusCompass::ParseCommand(std::string& commandline) {
                 std::cout << "unsuccessful" << std::endl;
                 return false;
             }
-            // int id;
-            // try {
-            //     id = std::stoi(args[1]);
-            // } catch (const std::exception& e) {
-            //     std::cout << "unsuccessful" << std::endl;
-            //     return false;
-            // }
-
+            int id;
+            try {
+                id = std::stoi(args[1]);
+            } catch (const std::exception& e) {
+                std::cout << "unsuccessful" << std::endl;
+                return false;
+            }
+            bool success = printStudentZone(id);
+            if (!success) {
+                std::cout << "unsuccessful" << std::endl;
+            }
+            return success;
             break;
         } default: {
             //not a valid command
